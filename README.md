@@ -1,244 +1,450 @@
-# Credit Risk Data Pipeline with Apache Spark, LocalStack, Docker & Power BI
+# E-Commerce Customer Analytics & Lifetime Value
 
 ## Overview
 
-This project demonstrates an end-to-end data engineering pipeline for processing and analyzing credit risk data using Apache Spark, Docker, LocalStack (AWS S3 emulation), Python, and Power BI.
+This project demonstrates the development of a **SQL-based customer analytics solution** using e-commerce transaction data.
 
-The pipeline ingests raw loan data into an S3-compatible object store, performs ETL transformations with PySpark, creates curated analytical datasets, and visualizes business insights through an interactive Power BI dashboard.
+Raw marketing transaction data is cleaned and transformed into a structured fact table and several analytical datasets used to evaluate **customer lifetime value (LTV), customer segmentation, lifecycle status, discount performance, cohort behavior, and revenue trends**.
 
----
-
-## Architecture
-
-Raw CSV
-⬇
-LocalStack S3 (Bronze)
-⬇
-PySpark ETL
-⬇
-Partitioned Parquet (Silver)
-⬇
-PySpark Aggregations
-⬇
-Gold Dataset
-⬇
-Power BI Dashboard
+The project demonstrates how transactional data can be transformed into reusable business metrics and reporting structures using **SQL Server, T-SQL, analytical views, and stored procedures**.
 
 ---
 
-## Tech Stack
+## Project Objectives
 
-- Python
-- Apache Spark (PySpark)
-- Docker
-- LocalStack (AWS S3 Emulation)
-- Apache Parquet
-- Power BI
-- Git
-- GitHub
-- boto3
+The primary goals of the project are to:
 
+- Clean and standardize raw transaction data
+- Build a structured transaction fact table
+- Calculate historical customer lifetime value
+- Estimate future customer value
+- Segment customers by value
+- Identify active, at-risk, and churned customers
+- Analyze discount performance
+- Perform customer cohort analysis
+- Create reusable reporting views
+- Develop executive-level KPIs
+- Automate analytics refresh logic with stored procedures
 
-## Project Structure
+---
 
-Credit_Risk_Pipeline/
-│
-├── Documentation/
-│   └── Credit_Risk_Pipeline_Portfolio_Overview.docx
-│
-├── PowerBI/
-│   ├── Dashboard/
-│   │   └── Credit Risk Dashboard.pbix
-│   └── CreditRiskGold/
-│
-├── Scripts/
-│   ├── upload_to_s3.py
-│   ├── credit_risk_etl.py
-│   ├── credit_risk_gold.py
-│   └── export_gold_csv.py
-│
-├── docker-compose.yml
-├── requirements.txt
-├── README.md
-└── .gitignore
+## Technology Stack
+
+| Technology | Purpose |
+| --- | --- |
+| SQL Server | Relational database |
+| T-SQL | Data transformation and analytics |
+| SSMS | SQL development and database management |
+| SQL Views | Reporting and analytics layer |
+| Stored Procedures | Repeatable analytics refresh logic |
+| Power BI | Dashboarding and visualization |
+
+---
+
+# Data Transformation
+
+## Raw Data
+
+The source dataset contains customer-level e-commerce transactions with fields including:
+
+- Customer ID
+- Transaction ID
+- Gender
+- Age Group
+- Purchase Date
+- Product Category
+- Discount Information
+- Discount Amount
+- Gross Amount
+- Net Amount
+- Purchase Method
+- Location
+
+Raw data is initially loaded into the `Marketing_Data` staging table.
+
+---
+
+## Transaction Fact Table
+
+A structured transaction table called:
+
+```text
+fact_transactions
 ```
 
-# Pipeline Workflow
+is created from the raw marketing data.
 
-## 1. Upload Raw Dataset
-
-The raw CSV is uploaded into a LocalStack S3 bucket using boto3.
-
-Responsibilities:
-
-- Creates the bucket if it does not exist
-- Uploads the raw dataset
-- Mimics an AWS S3 ingestion process locally
-
-Technology:
-
-- Python
-- boto3
-- LocalStack
----
-
-## 2. ETL Processing
-
-PySpark reads the raw dataset from LocalStack and performs data cleaning and feature engineering.
-
-Transformations include:
-
-- Remove invalid ages
-- Fill missing employment length
-- Fill missing interest rates
-- Create loan status labels
-- Create risk buckets
-- Partition output by loan grade
-
-Output:
-
-Silver Layer (Partitioned Parquet)
----
-
-## 3. Gold Layer
-
-The Silver dataset is aggregated into a business-ready Gold dataset.
+The transformation process uses `TRY_CAST()` to safely convert source fields into appropriate SQL data types.
 
 Examples include:
 
-- Loan Counts
-- Total Loan Amount
-- Average Interest Rate
-- Average Income
-- Default Rate
-- Risk Distribution
----
-
-## 4. Export
-
-The Gold dataset is exported as a CSV for Power BI reporting.
-
----
-
-# Power BI Dashboard
-
-The dashboard provides executive-level insights into the loan portfolio.
-
-Key KPIs
-
-- Total Loan Amount
-- Total Loan Count
-- Average Interest Rate
-- Default Rate
-- Average Annual Income
-
-Interactive Visuals
-
-- Scatter Plot
-- Risk Distribution
-- Loan Grade Analysis
-- Loan Purpose Breakdown
-- Income Bucket Analysis
-- Matrix Summary
-- Dynamic Slicers
-
-Users can filter by:
-
-- Loan Purpose
-- Loan Grade
-- Income Bucket
-- Risk Bucket
----
-
-# Example Business Insights
-
-The dashboard can answer questions such as:
-
-- Which loan grades have the highest default rates?
-- How does annual income impact default risk?
-- Which loan purposes carry the largest balances?
-- What percentage of loan dollar's fall into each risk category?
-- Which customer segments represent the highest credit exposure?
----
-
-# Running the Project
-
-## Start Docker
-
-```bash
-docker compose up -d
+```sql
+TRY_CAST(CID AS INT)
+TRY_CAST(TID AS BIGINT)
+TRY_CAST(Purchase_Date AS DATE)
+TRY_CAST(Net_Amount AS DECIMAL(10,2))
 ```
 
-## Upload the dataset
+Using `TRY_CAST()` prevents invalid source values from causing the entire transformation process to fail.
 
-```bash
-python Scripts/upload_to_s3.py
-```
+The resulting table provides a standardized transactional foundation for downstream customer analytics.
 
-## Run the ETL
-
-```bash
-python Scripts/credit_risk_etl.py
-```
-
-## Build and Export the Gold Layer
-
-```bash
-python Scripts/credit_risk_gold.py
-python Scripts/export_gold_csv.py
-```
-
-# Skills Demonstrated
-
-### Data Engineering
-
-- ETL Pipeline Design
-- Apache Spark
-- PySpark Data Frames
-- Data Cleaning
-- Feature Engineering
-- Partitioned Parquet
-- Object Storage
-
-### Cloud
-
-- AWS S3 Concepts
-- LocalStack
-- Docker Containers
-
-### Analytics
-
-- Power BI
-- KPI Reporting
-- Interactive Dashboards
-- Business Intelligence
-
-### Software Development
-
-- Python
-- Git
-- GitHub
-- Modular Code Design
 ---
 
-# Future Improvements
+# Customer Lifetime Value
 
-- Apache Airflow orchestration
-- AWS S3 deployment
-- AWS Glue integration
-- Amazon Athena querying
-- CI/CD pipeline with GitHub Actions
-- Automated data quality validation
-- Unit testing
-- Infrastructure as Code (Terraform)
+The `customer_ltv_summary` table aggregates transaction history to the customer level.
+
+Metrics include:
+
+- Total orders
+- Historical lifetime value
+- Average order value
+- First purchase date
+- Last purchase date
+- Customer lifespan
+- Estimated annual purchase frequency
+- Projected three-year lifetime value
+
+### Historical Lifetime Value
+
+Historical LTV is calculated as:
+
+```text
+Lifetime Value = SUM(Net Amount)
+```
+
+for each customer.
+
+### Average Order Value
+
+```text
+Average Order Value = Lifetime Value / Total Orders
+```
+
+### Purchase Frequency
+
+Annualized purchase frequency is estimated using customer transaction history:
+
+```text
+Annual Purchase Frequency =
+Total Orders / (Customer Lifespan Days / 365)
+```
+
+### Projected Three-Year LTV
+
+The project also estimates future customer value:
+
+```text
+Projected 3-Year LTV =
+Average Order Value
+× Annual Purchase Frequency
+× 3
+```
+
+This provides an analytical estimate of customer revenue potential based on historical purchasing behavior.
+
 ---
 
-# Author
+# Customer Segmentation
 
-**Dan Harig**
+Customers are segmented according to historical lifetime value.
 
-Business Intelligence Analyst | Data Engineering Portfolio
+```sql
+CASE
+    WHEN lifetime_value >= 1000 THEN 'High Value'
+    WHEN lifetime_value >= 500 THEN 'Medium Value'
+    ELSE 'Low Value'
+END
+```
 
-Technologies:
+The resulting segments are:
 
-Python • SQL • PySpark • Docker • Power BI • AWS • LocalStack • Git
+| Segment | Lifetime Value |
+| --- | ---: |
+| High Value | $1,000+ |
+| Medium Value | $500–$999.99 |
+| Low Value | Below $500 |
+
+This enables analysis of revenue concentration across different customer-value groups.
+
+---
+
+# Customer Lifecycle Analysis
+
+The project calculates the most recent purchase date for each customer and uses recency to classify customers into lifecycle stages.
+
+Lifecycle categories include:
+
+- **Active**
+- **At Risk**
+- **Churned**
+
+This provides a simple framework for identifying customers who may require retention or re-engagement strategies.
+
+---
+
+# Cohort Analysis
+
+Customers are assigned to cohorts according to the month of their first purchase.
+
+Example:
+
+```text
+Customer
+   |
+   v
+First Purchase Date
+   |
+   v
+Cohort Month
+```
+
+The cohort analysis evaluates:
+
+- Number of customers
+- Total cohort revenue
+- Average customer LTV
+
+This makes it possible to compare the long-term value of customers acquired during different periods.
+
+---
+
+# Discount Impact Analysis
+
+The project analyzes whether discounted transactions differ from non-discounted transactions.
+
+Metrics include:
+
+- Total orders
+- Total revenue
+- Average order value
+
+Results are grouped by whether a discount was applied.
+
+This provides a foundation for evaluating whether promotional activity is associated with differences in order volume or customer spending.
+
+---
+
+# Revenue by Customer Segment
+
+Customer segmentation is joined with LTV data to calculate:
+
+- Customers per segment
+- Total revenue per segment
+
+This helps identify which customer groups contribute the greatest amount of revenue.
+
+---
+
+# Reporting View
+
+A reusable SQL view is created for downstream analytics:
+
+```text
+vw_customer_analytics
+```
+
+The view combines transaction-level information with customer segmentation and lifecycle classifications.
+
+It includes:
+
+- Customer ID
+- Purchase Date
+- Product Category
+- Net Amount
+- Customer Segment
+- Lifecycle Stage
+
+The reporting architecture follows:
+
+```text
+Marketing_Data
+      |
+      v
+fact_transactions
+      |
+      +------------------+
+      |                  |
+      v                  v
+customer_ltv_summary   customer_lifecycle
+      |
+      v
+customer_segments
+      |
+      +---------+
+                |
+                v
+      vw_customer_analytics
+                |
+                v
+             Power BI
+```
+
+This provides a simplified analytical layer for dashboard development.
+
+---
+
+# High-Level KPIs
+
+The project calculates several executive-level customer metrics.
+
+## Total Revenue
+
+```sql
+SELECT SUM(Net_Amount) AS Total_Revenue
+FROM fact_transactions;
+```
+
+## Total Customers
+
+```sql
+SELECT COUNT(DISTINCT CID) AS Total_Customers
+FROM fact_transactions;
+```
+
+## Average Customer Lifetime Value
+
+```sql
+SELECT AVG(lifetime_value) AS Average_LTV
+FROM customer_ltv_summary;
+```
+
+These KPIs provide a high-level overview of customer and revenue performance.
+
+---
+
+# Analytics Refresh Procedure
+
+A stored procedure is used to support repeatable refreshes of customer analytics:
+
+```text
+sp_refresh_customer_analytics
+```
+
+The procedure rebuilds customer-level LTV calculations from the underlying transaction data.
+
+This demonstrates how analytical transformation logic can be encapsulated into reusable database processes instead of manually rerunning individual queries.
+
+---
+
+# Data Model
+
+The project follows a simplified analytical structure:
+
+```text
+                 Marketing_Data
+                       |
+                       v
+               fact_transactions
+                       |
+          +------------+------------+
+          |                         |
+          v                         v
+ customer_ltv_summary       customer_lifecycle
+          |
+          v
+ customer_segments
+          |
+          +------------+
+                       |
+                       v
+             vw_customer_analytics
+                       |
+                       v
+                    Power BI
+```
+
+---
+
+# SQL Concepts Demonstrated
+
+This project demonstrates practical use of:
+
+- `CREATE TABLE`
+- `INSERT INTO ... SELECT`
+- `TRY_CAST`
+- Common Table Expressions (CTEs)
+- `GROUP BY`
+- Aggregate functions
+- `CASE` expressions
+- `DATEDIFF`
+- Date transformations
+- Customer-level aggregations
+- Table joins
+- SQL views
+- Stored procedures
+- Fact-table design
+- Customer segmentation
+- Cohort analysis
+- Lifetime-value modeling
+
+---
+
+# Business Questions Addressed
+
+The analytical model can be used to answer questions such as:
+
+- How much total revenue has the business generated?
+- How many unique customers have purchased?
+- What is the average customer lifetime value?
+- Which customers generate the most revenue?
+- What percentage of customers are high-value?
+- Which customers are currently at risk of churn?
+- How does customer value vary by acquisition cohort?
+- How do discounted purchases compare with non-discounted purchases?
+- Which customer segments generate the greatest share of revenue?
+- What is the estimated future value of existing customers?
+
+---
+
+# Repository Structure
+
+```text
+ecommerce-customer-analytics/
+|
+|-- sql/
+|   |-- data_cleaning.sql
+|   |-- customer_ltv.sql
+|   |-- customer_segmentation.sql
+|   |-- lifecycle_analysis.sql
+|   |-- cohort_analysis.sql
+|   `-- reporting_views.sql
+|
+|-- powerbi/
+|   `-- dashboard.pbix
+|
+|-- images/
+|   `-- dashboard-screenshots.png
+|
+`-- README.md
+```
+
+> Repository structure can be adjusted to match the actual files included in the project.
+
+---
+
+# Potential Improvements
+
+Future enhancements could include:
+
+- RFM customer segmentation
+- Cohort retention-rate calculations
+- Product-category profitability analysis
+- Customer churn prediction
+- More advanced LTV modeling
+- SQL indexes for query optimization
+- Incremental analytics refreshes
+- Automated ETL orchestration
+- Data-quality validation
+- Unit testing for SQL transformations
+
+---
+
+# Project Goal
+
+The goal of this project is to demonstrate how raw e-commerce transaction data can be transformed into a **customer analytics and business intelligence solution using SQL**.
+
+The project moves beyond basic querying by building reusable analytical tables, customer-level metrics, segmentation logic, cohort analysis, lifecycle classification, reporting views, and automated database procedures.
+
+The resulting model converts transaction-level data into actionable insights about **customer value, retention, purchasing behavior, and revenue performance**.
